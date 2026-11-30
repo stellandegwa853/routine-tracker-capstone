@@ -385,7 +385,6 @@ export default function AdminDashboardPage({ adminUser, onLogout }) {
           </div>
 
           <div className="px-6 py-3 border-t border-slate-800 bg-slate-950/30 text-[11px] text-slate-500 flex justify-between items-center">
-            <span>Meeting 3 Deliverable: Admin Role Governance & User Record Management active.</span>
             <span className="text-emerald-400 font-mono">Role: SUPER_ADMIN</span>
           </div>
         </div>

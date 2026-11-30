@@ -19,6 +19,8 @@ import { supabase } from '../supabaseClient';
 import TaskList from '../components/dashboard/TaskList.jsx';
 import { computeBri } from '../utils/bri';
 
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export default function DashboardPage({ studentUser, onLogout }) {
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -158,8 +160,18 @@ export default function DashboardPage({ studentUser, onLogout }) {
     });
   };
 
-  // 6. Burnout Risk Index & metric averages
-  const { score: briScore, label: statusLabel, avgSleep, avgStress, avgHydration, avgStudy } = computeBri(logs);
+  // 6. Burnout Risk Index & metric averages over the last 7 days (same window as the admin console)
+  const sevenDaysAgo = new Date(Date.now() - 7 * DAY_MS).toISOString().slice(0, 10);
+  const recentLogs = logs.filter((log) => log.log_date >= sevenDaysAgo);
+  const hasRecentLogs = recentLogs.length > 0;
+  const { score: briScore, label: statusLabel, avgSleep, avgStress, avgHydration, avgStudy } = computeBri(recentLogs);
+
+  const showStrain = hasRecentLogs && briScore > 70;
+  const showSleep = hasRecentLogs && avgSleep < 7.0;
+  const showPacing = hasRecentLogs && (avgStudy > 6.0 || avgStress >= 4);
+  const showHydration = hasRecentLogs && avgHydration < 1800;
+  const showOptimal = hasRecentLogs && briScore <= 45 && avgSleep >= 7.0 && avgStress < 4 && avgHydration >= 1800;
+  const showModerate = hasRecentLogs && !(showStrain || showSleep || showPacing || showHydration || showOptimal);
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 p-6 sm:p-8 flex flex-col justify-between selection:bg-indigo-500 selection:text-white">
@@ -220,17 +232,19 @@ export default function DashboardPage({ studentUser, onLogout }) {
                     ? 'text-rose-400 bg-rose-500/10 border-rose-500/20' 
                     : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
                 }`}>
-                  {statusLabel}
+                  {hasRecentLogs ? statusLabel : 'No Recent Data'}
                 </span>
               </div>
 
               <div className="mt-4 flex items-baseline gap-2">
-                <span className="text-5xl font-extrabold text-white tracking-tight">{briScore}</span>
+                <span className="text-5xl font-extrabold text-white tracking-tight">{hasRecentLogs ? briScore : '—'}</span>
                 <span className="text-slate-500 text-sm font-medium">/ 100 Index</span>
               </div>
 
               <p className="mt-3 text-xs text-slate-400 leading-relaxed">
-                Calculated using weighted rolling deficit algorithms across your logged micro-routines.
+                {hasRecentLogs
+                  ? `Calculated from your ${recentLogs.length} check-in${recentLogs.length === 1 ? '' : 's'} over the last 7 days.`
+                  : 'No check-ins in the last 7 days. Log one to update your index.'}
               </p>
             </div>
 
@@ -245,7 +259,16 @@ export default function DashboardPage({ studentUser, onLogout }) {
               </div>
 
               <div className="space-y-2.5 text-xs">
-                {briScore > 70 && (
+                {!hasRecentLogs && (
+                  <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80 flex items-start gap-2.5">
+                    <Plus className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
+                    <span className="text-slate-400 text-[11px]">
+                      Log a check-in below to get recovery actions based on your last 7 days.
+                    </span>
+                  </div>
+                )}
+
+                {showStrain && (
                   <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 space-y-1">
                     <p className="font-semibold flex items-center gap-1.5 text-rose-400">
                       <AlertTriangle className="w-4 h-4 shrink-0" /> Critical Academic Strain Detected
@@ -256,19 +279,19 @@ export default function DashboardPage({ studentUser, onLogout }) {
                   </div>
                 )}
 
-                {avgSleep < 7.0 && (
+                {showSleep && (
                   <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80 flex items-start gap-2.5">
                     <Moon className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
                     <div>
                       <span className="font-semibold text-slate-200">Sleep Buffer Deficit ({avgSleep}h avg):</span>
                       <p className="text-slate-400 text-[11px] mt-0.5">
-                        Set an earlier digital cutoff. Gaining 45 minutes of sleep can reduce your burnout index by up to 10 points.
+                        Set an earlier digital cutoff. Gaining 45 minutes of sleep a night lowers your burnout index by about 5 points.
                       </p>
                     </div>
                   </div>
                 )}
 
-                {(avgStudy > 6.0 || avgStress >= 4) && (
+                {showPacing && (
                   <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80 flex items-start gap-2.5">
                     <Clock className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
                     <div>
@@ -280,7 +303,7 @@ export default function DashboardPage({ studentUser, onLogout }) {
                   </div>
                 )}
 
-                {avgHydration < 1800 && (
+                {showHydration && (
                   <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80 flex items-start gap-2.5">
                     <Droplets className="w-4 h-4 text-sky-400 shrink-0 mt-0.5" />
                     <div>
@@ -292,10 +315,22 @@ export default function DashboardPage({ studentUser, onLogout }) {
                   </div>
                 )}
 
-                {briScore <= 45 && avgSleep >= 7.0 && avgStress < 4 && avgHydration >= 1800 && (
+                {showOptimal && (
                   <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
                     <span className="text-[11px]">Your micro-routines are in optimal balance. Maintain your current study and rest cycles!</span>
+                  </div>
+                )}
+
+                {showModerate && (
+                  <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800/80 flex items-start gap-2.5">
+                    <Activity className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                    <div>
+                      <span className="font-semibold text-slate-200">Moderate Load ({avgStress}/5 stress):</span>
+                      <p className="text-slate-400 text-[11px] mt-0.5">
+                        Your sleep, study and hydration are on target, but stress is keeping your index above the low-risk range. Build in one low-pressure break each day, such as a walk, exercise or time with friends.
+                      </p>
+                    </div>
                   </div>
                 )}
               </div>
