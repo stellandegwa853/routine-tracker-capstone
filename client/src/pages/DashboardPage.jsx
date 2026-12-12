@@ -228,8 +228,12 @@ export default function DashboardPage({ studentUser, onLogout }) {
                   Longitudinal BRI Status
                 </span>
                 <span className={`text-xs px-3 py-1 rounded-full font-semibold border ${
-                  briScore > 70 
-                    ? 'text-rose-400 bg-rose-500/10 border-rose-500/20' 
+                  !hasRecentLogs
+                    ? 'text-slate-400 bg-slate-800 border-slate-700'
+                    : briScore > 70
+                    ? 'text-rose-400 bg-rose-500/10 border-rose-500/20'
+                    : briScore > 45
+                    ? 'text-amber-400 bg-amber-500/10 border-amber-500/20'
                     : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20'
                 }`}>
                   {hasRecentLogs ? statusLabel : 'No Recent Data'}

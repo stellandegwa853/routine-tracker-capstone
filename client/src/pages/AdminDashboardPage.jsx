@@ -334,7 +334,7 @@ export default function AdminDashboardPage({ adminUser, onLogout }) {
                           <span className={`text-[10px] px-2 py-0.5 rounded-full font-semibold border ${
                             student.riskLevel === 'High Strain' 
                               ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                              : student.riskLevel === 'Sustainable Balance'
+                              : student.riskLevel === 'Moderate Risk'
                               ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
                               : student.riskLevel === 'Low Risk'
                               ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'

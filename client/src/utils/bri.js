@@ -22,6 +22,6 @@ export function computeBri(logs) {
 
 export function briLabel(score) {
   if (score > 70) return 'High Strain';
-  if (score > 45) return 'Sustainable Balance';
+  if (score > 45) return 'Moderate Risk';
   return 'Low Risk';
 }
