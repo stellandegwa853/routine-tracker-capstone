@@ -20,3 +20,5 @@ yarn-debug.log*
 .DS_Store
 Thumbs.db
 *.swp
+# Separate repository, not part of this project
+routinetrack/
